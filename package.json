@@ -1,0 +1,9 @@
+{
+  "name": "thai-kingdom-relay",
+  "version": "1.0.0",
+  "description": "Room relay for the Thai Kingdom Strategy game: forwards lockstep packets between a host and its friends over WebSocket.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "test": "node test.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "8.18.0" }
+}
