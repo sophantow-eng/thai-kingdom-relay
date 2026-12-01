@@ -23,7 +23,9 @@ const MAX_ROOMS = 500;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const rooms = new Map(); // code -> { peers: Map<id, ws>, next: number, open: boolean, created: number }
 
+const ranked = require('./ranked');
 const server = http.createServer((req, res) => {
+  if (ranked.handle(req, res)) return;
   res.writeHead(200, { 'content-type': 'application/json' });
   res.end(JSON.stringify({ ok: true, service: 'thai-kingdom-relay', rooms: rooms.size }));
 });
