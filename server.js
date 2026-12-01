@@ -10,6 +10,7 @@
 //   text  <- {"op":"peer_join","id":N} / {"op":"peer_leave","id":N}   (host gets both, clients get leave of 1)
 //   text  -> {"op":"kick","id":N}          (host only)
 //   text  -> {"op":"open","open":false}    (host only: stop accepting new players)
+//   text  -> {"op":"leave"}                (anyone: leaving now; a dropped socket is also noticed by ping)
 //   text  <- {"op":"error","msg":"no_room"|"full"|"closed"|"bad_request"}
 //   binary-> [int32 LE target][payload]    target: >0 one peer, 0 everyone, <0 everyone except -target
 //                                          (clients may only send to the host, id 1)
@@ -42,6 +43,7 @@ function sendJson(ws, obj) {
 }
 
 function control(ws, m) {
+  if (m.op === 'leave') { drop(ws); return ws.close(1000, 'bye'); }
   if (m.op === 'host' && !ws.room) {
     if (rooms.size >= MAX_ROOMS) return sendJson(ws, { op: 'error', msg: 'full' });
     const code = newCode();
@@ -104,7 +106,14 @@ wss.on('connection', (ws) => {
     try { m = JSON.parse(data.toString()); } catch { return sendJson(ws, { op: 'error', msg: 'bad_request' }); }
     if (m && typeof m === 'object') control(ws, m);
   });
-  ws.on('close', () => {
+  ws.on('close', () => drop(ws));
+});
+
+// Removes a player from its room (idempotent: runs on an explicit leave and again on close).
+function drop(ws) {
+  if (ws.dropped) return;
+  ws.dropped = true;
+  {
     const r = rooms.get(ws.room);
     if (!r) return;
     if (ws.pid === 1) {
@@ -116,8 +125,8 @@ wss.on('connection', (ws) => {
       r.peers.delete(ws.pid);
       sendJson(r.peers.get(1), { op: 'peer_leave', id: ws.pid });
     }
-  });
-});
+  }
+}
 
 // keep connections alive through proxies and drop dead ones
 setInterval(() => {

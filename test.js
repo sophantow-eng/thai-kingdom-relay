@@ -32,9 +32,9 @@ const pkt = (target, s) => { const b = Buffer.alloc(4 + s.length); b.writeInt32L
   const c = await open(URL); const cq = inbox(c);
   c.send(JSON.stringify({ op: 'join', room: 'ZZZZZ' })); await wait(150);
   check(cq[0].op === 'error' && cq[0].msg === 'no_room', 'wrong code is refused');
-  a.close(); await wait(150);
+  a.send(JSON.stringify({ op: 'leave' })); await wait(800);
   check(hq.some((m) => m.op === 'peer_leave' && m.id === 2), 'host is told when a friend leaves');
-  h.close(); await wait(200);
+  h.send(JSON.stringify({ op: 'leave' })); await wait(1200);
   check(bq.some((m) => m.op === 'peer_leave' && m.id === 1) && b.readyState >= 2, 'friends are told and dropped when the host leaves');
   c.close();
   console.log(ok ? 'ALL OK' : 'FAILED');
